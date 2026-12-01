@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { SERIES_META, fmtDate, useData, type KEvent } from '../data';
-import { DriverLink, PageTitle, PosBadge, SeriesChip } from '../ui';
+import { DriverLink, PageTitle, PosBadge, SeriesChip, StandingRow } from '../ui';
 
 const PODIUM = [
   { pos: 2, h: 'h-20', tone: 'from-slate-300/20 to-slate-300/5', ring: 'ring-slate-300/40', text: 'text-slate-200' },
@@ -82,18 +82,10 @@ function EventPodium({ ev }: { ev: KEvent }) {
               ))}
             </div>
           )}
-          <div className="max-h-80 overflow-y-auto">
-            {full.map((s) => {
-              const d = byId.get(s.d);
-              if (!d) return null;
-              return (
-                <div key={s.d + s.pos} className="flex items-center gap-3 border-b border-white/5 px-3 py-1.5 last:border-0">
-                  <PosBadge p={s.pos} size="sm" />
-                  <DriverLink d={d} className="flex-1 text-sm" />
-                  <span className="text-xs tabular-nums text-slate-400">{s.total ?? '—'} pkt</span>
-                </div>
-              );
-            })}
+          <div className="max-h-96 overflow-y-auto">
+            {full.map((s) => (
+              <StandingRow key={s.d + s.pos} ev={ev} s={s} cls={cls} />
+            ))}
           </div>
         </div>
       )}

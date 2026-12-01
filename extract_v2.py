@@ -30,6 +30,13 @@ STAGE_MULT = {'S': 1.0, 'SF': 1.25, 'F': 1.5}
 # LPR: waga imprezy (PCC najważniejsze, potem RTT, ligi)
 LPR_WEIGHT = {'PCC': 3, 'RTT': 2}
 LPR_BONUS = {1: 40, 2: 20, 3: 10}
+# Do generalki liczą się tylko najlepsze starty: ('best', N) = N najlepszych rund, ('drop', N) = bez N najgorszych (Baltic Cup)
+COUNT_RULES = {
+    'plg-s1': ('best', 5), 'plg-s2': ('best', 5), 'plg-s3': ('best', 5), 'plg-s4': ('best', 5),
+    'plg-lato25': ('best', 2), 'plg-s5': ('best', 5), 'plg-s6': ('best', 5), 'plg-s7': ('best', 5),
+    'plg-lato26': ('best', 2),
+    'bc-2021': ('drop', 2), 'bc-2022': ('drop', 3), 'bc-2023': ('drop', 2),
+}
 
 
 def lpr_points(pos, field):
@@ -351,19 +358,17 @@ class Extractor:
                 cls = str(wm.cell(1, c0).value or '').strip()
                 if cls not in ('OPEN', 'MASTERS', 'JUNIOR'):
                     continue
-                tot_col = None
+                best_col = None
                 for cc in range(c0, min(c0 + 14, wm.max_column + 1)):
-                    hv = str(wm.cell(2, cc).value or '')
-                    if 'BEST' in hv:
-                        tot_col = cc
+                    if 'BEST' in str(wm.cell(2, cc).value or '').upper():
+                        best_col = cc
                         break
-                    if hv.lower().startswith('suma') and tot_col is None:
-                        tot_col = cc
                 for r in range(3, wm.max_row + 1):
                     pos, nm = num(wm.cell(r, c0).value), wm.cell(r, c0 + 1).value
-                    tot = num(wm.cell(r, tot_col).value) if tot_col else None
                     if pos is None or not nm:
                         break
+                    # BEST "N" = suma N najlepszych startów; -1 = kierowca niesklasyfikowany (za mało startów)
+                    tot = num(wm.cell(r, best_col).value) if best_col else None
                     if tot and tot > 0:
                         self.standing(ev, pos, nm, 'ns', tot, cls)
 
@@ -449,6 +454,11 @@ class Extractor:
                         overall += 1
                         entries.append({'name': nm, 'order': 'sn', 'pos': overall, 'pts': gen_pts[rn].get(k),
                                         'approx': False, 'group': g, 'gpos': pos})
+                # kierowcy z punktami w generalce, których brak w arkuszu rundy - miejsce przybliżone (za sklasyfikowanymi)
+                missing = sorted(((p, k) for k, p in gen_pts[rn].items() if p and k not in placed), key=lambda t: -t[0])
+                for p, k in missing:
+                    overall += 1
+                    entries.append({'name': ident_name[k], 'order': 'sn', 'pos': overall, 'pts': p, 'approx': True})
                 self.add_race(ev, f'{eid}|R{rn}', f'Runda {sheet_no}', d, entries)
             else:
                 # brak arkusza rundy - tylko punkty z klasyfikacji generalnej
@@ -751,8 +761,12 @@ def build(ex):
     events = []
     for ev in ex.events:
         dates = [r['date'] for r in ev['rounds'] if r['date']]
+        rule = None
+        if ev['id'] in COUNT_RULES:
+            kind, n = COUNT_RULES[ev['id']]
+            rule = {'kind': kind, 'n': n, 'counted': n if kind == 'best' else len(ev['rounds']) - n}
         events.append({
-            'id': ev['id'], 'series': ev['series'], 'series_name': ev['series_name'], 'name': ev['name'],
+            'id': ev['id'], 'series': ev['series'], 'series_name': ev['series_name'], 'name': ev['name'], 'rule': rule,
             'approx_dates': ev['approx_dates'], 'date_start': min(dates) if dates else None, 'date_end': max(dates) if dates else None,
             'standings': [{'pos': s['pos'], 'd': driver_id(s['key']), 'total': s['total'], 'cls': s['cls']} for s in sorted(ev['standings'], key=lambda s: (s['cls'], s['pos']))],
             'rounds': [{'rid': r['rid'], 'name': r['name'], 'date': r['date'], 'heat': r.get('heat'), 'stage': r.get('stage'),

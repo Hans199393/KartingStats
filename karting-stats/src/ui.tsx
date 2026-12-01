@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { SERIES_META, norm, useData, type Driver } from './data';
+import { SERIES_META, fmtDate, norm, posText, useData, type Driver, type KEvent } from './data';
 
 export function CountUp({ value, decimals = 0, className }: { value: number; decimals?: number; className?: string }) {
   const [shown, setShown] = useState(0);
@@ -83,6 +83,88 @@ export function StatCard({
       </div>
       {sub && <div className="mt-0.5 text-xs text-slate-400">{sub}</div>}
     </motion.div>
+  );
+}
+
+export function StandingRow({ ev, s, cls = 'OPEN' }: { ev: KEvent; s: { pos: number; d: string; total: number | null }; cls?: string }) {
+  const { byId } = useData();
+  const [open, setOpen] = useState(false);
+  const d = byId.get(s.d);
+  if (!d) return null;
+  const rule = cls === 'OPEN' ? ev.rule : null;
+  const all = ev.rounds.map((r) => ({ r, x: r.results.find((q) => q.d === s.d) }));
+  const played = all.filter((t) => t.x);
+  // do generalki liczą się tylko najlepsze starty (BEST "N" / bez N najgorszych)
+  const counted = new Set(
+    rule
+      ? [...played].sort((a, b) => (b.x!.pt ?? 0) - (a.x!.pt ?? 0)).slice(0, rule.counted).map((t) => t.r.rid)
+      : played.map((t) => t.r.rid),
+  );
+  const rounds = rule ? all : played;
+  const sumAll = played.reduce((sum, t) => sum + (t.x!.pt ?? 0), 0);
+  const sumCounted = played.filter((t) => counted.has(t.r.rid)).reduce((sum, t) => sum + (t.x!.pt ?? 0), 0);
+  const expandable = cls === 'OPEN';
+  return (
+    <div className="border-b border-white/5 last:border-0">
+      <div className={`flex items-center gap-3 px-4 py-2 transition hover:bg-white/[0.05] ${expandable ? 'cursor-pointer' : ''}`} onClick={expandable ? () => setOpen((v) => !v) : undefined}>
+        <PosBadge p={s.pos} size="sm" />
+        <span onClick={(e) => e.stopPropagation()} className="flex-1">
+          <DriverLink d={d} className="text-sm" />
+        </span>
+        <span className="text-sm tabular-nums text-slate-300">{s.total ?? '—'} pkt</span>
+        <span className="w-4 text-center text-slate-400">{expandable ? (open ? '▴' : '▾') : ''}</span>
+      </div>
+      {open && expandable && (
+        <div className="bg-white/[0.03] px-4 pb-3 pt-1">
+          {rounds.length === 0 ? (
+            <div className="py-2 text-xs text-slate-500">Brak wyników w poszczególnych rundach.</div>
+          ) : (
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-left text-slate-500">
+                  <th className="py-1 font-semibold">Runda</th>
+                  <th className="py-1 font-semibold">Data</th>
+                  <th className="py-1 text-center font-semibold">Miejsce</th>
+                  <th className="py-1 text-right font-semibold">Punkty</th>
+                  {rule && <th className="py-1 text-right font-semibold">Liczy się</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {rounds.map(({ r, x }) => {
+                  const counts = counted.has(r.rid);
+                  return (
+                    <tr key={r.rid} className={`border-t border-white/5 ${rule && !counts ? 'opacity-50' : ''}`}>
+                      <td className="py-1">
+                        <a href={`#/race/${encodeURIComponent(r.rid)}`} className="text-violet-300 hover:underline">
+                          {r.heat ?? r.name}
+                        </a>
+                      </td>
+                      <td className="py-1 text-slate-500">{fmtDate(r.date, ev.approx_dates)}</td>
+                      <td className="py-1 text-center">{x ? <PosBadge p={x.p} approx={!!x.a} size="sm" /> : <span className="text-slate-500">—</span>}</td>
+                      <td className={`py-1 text-right tabular-nums text-slate-300 ${rule && x && !counts ? 'line-through' : ''}`}>
+                        {x ? (x.pt != null ? x.pt : posText(x.p, x.a)) : 'nie startował'}
+                      </td>
+                      {rule && <td className={`py-1 text-right font-bold ${counts ? 'text-emerald-300' : 'text-slate-500'}`}>{x ? (counts ? '✓' : 'nie') : ''}</td>}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+          <div className="mt-1 text-[11px] text-slate-500">
+            {rule && (
+              <div>
+                {rule.kind === 'best'
+                  ? `Do generalki liczy się ${rule.n} najlepszych startów.`
+                  : `Do generalki liczy się ${rule.counted} z ${ev.rounds.length} rund (odrzucone ${rule.n} najgorsze wyniki).`}{' '}
+                Suma wszystkich startów: {Math.round(sumAll * 10) / 10} pkt, z czego liczy się {Math.round(sumCounted * 10) / 10}.
+              </div>
+            )}
+            Razem w klasyfikacji: {s.total ?? '—'} pkt
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

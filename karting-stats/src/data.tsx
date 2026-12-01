@@ -93,6 +93,7 @@ export interface KEvent {
   series: string;
   series_name: string;
   name: string;
+  rule: { kind: 'best' | 'drop'; n: number; counted: number } | null;
   approx_dates: boolean;
   date_start: string | null;
   date_end: string | null;

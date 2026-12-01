@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { SERIES_META, fmtDate, posText, useData, type KEvent } from '../data';
-import { DriverLink, PageTitle, PosBadge, SeriesChip } from '../ui';
+import { DriverLink, PageTitle, PosBadge, SeriesChip, StandingRow } from '../ui';
 
 function EventDetail({ ev }: { ev: KEvent }) {
   const { byId } = useData();
@@ -37,17 +37,9 @@ function EventDetail({ ev }: { ev: KEvent }) {
             )}
           </div>
           <div className="max-h-[560px] overflow-y-auto">
-            {standings.map((s) => {
-              const d = byId.get(s.d);
-              if (!d) return null;
-              return (
-                <div key={s.d + s.pos} className="flex items-center gap-3 border-b border-white/5 px-4 py-2">
-                  <PosBadge p={s.pos} size="sm" />
-                  <DriverLink d={d} className="flex-1 text-sm" />
-                  <span className="text-sm tabular-nums text-slate-300">{s.total ?? '—'} pkt</span>
-                </div>
-              );
-            })}
+            {standings.map((s) => (
+              <StandingRow key={s.d + s.pos} ev={ev} s={s} cls={classes.includes(cls) ? cls : 'OPEN'} />
+            ))}
           </div>
         </div>
 
