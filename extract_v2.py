@@ -35,7 +35,11 @@ COUNT_RULES = {
     'plg-s1': ('best', 5), 'plg-s2': ('best', 5), 'plg-s3': ('best', 5), 'plg-s4': ('best', 5),
     'plg-lato25': ('best', 2), 'plg-s5': ('best', 5), 'plg-s6': ('best', 5), 'plg-s7': ('best', 5),
     'plg-lato26': ('best', 2),
-    'bc-2021': ('drop', 2), 'bc-2022': ('drop', 3), 'bc-2023': ('drop', 2),
+}
+# Ręczne poprawki miejsc w rundach liczonych z samych punktów (remisy punktowe, bonus za best lap zaburza kolejność)
+ROUND_FIXES = {
+    # Wiktor: 7. miejsce (22 pkt) + 1 pkt za best lap = 23, Kłos 6. miejsce (23 pkt)
+    'plg-s1|R1': {'Wiktor Wota': {'pos': 7, 'bl': True}, 'Michał Kłos': {'pos': 6}},
 }
 
 
@@ -207,6 +211,11 @@ class Extractor:
                 e.update(extras[n])
             entries.append(e)
         entries.sort(key=lambda e: e['pos'])
+        fixes = {Identity.key(n): f for n, f in ROUND_FIXES.get(rid, {}).items()}
+        if fixes:
+            for e in entries:
+                e.update(fixes.get(Identity.key(e['name']), {}))
+            entries.sort(key=lambda e: e['pos'])
         self.add_race(ev, rid, name, date, entries)
 
     def load(self, fname):
