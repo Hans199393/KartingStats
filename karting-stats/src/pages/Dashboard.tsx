@@ -4,7 +4,7 @@ import { Area, AreaChart, ResponsiveContainer } from 'recharts';
 import { SERIES_META, fmtDate, useData, type Driver } from '../data';
 import { CountUp, DriverLink, PosBadge, SeriesChip, StatCard } from '../ui';
 
-function RankColumn({ title, sub, list, val, color }: { title: string; sub: string; list: Driver[]; val: (d: Driver) => string; color: string }) {
+function RankColumn({ title, sub, list, val, detail, color }: { title: string; sub: string; list: Driver[]; val: (d: Driver) => string; detail: (d: Driver) => string; color: string }) {
   const [all, setAll] = useState(false);
   const shown = all ? list : list.slice(0, 10);
   return (
@@ -31,9 +31,7 @@ function RankColumn({ title, sub, list, val, color }: { title: string; sub: stri
               <PosBadge p={i + 1} />
               <div className="min-w-0 flex-1">
                 <div className="truncate font-bold text-white">{d.name}</div>
-                <div className="text-xs text-slate-400">
-                  {d.stats.races} wyścigów · {d.stats.wins} wygranych · {d.stats.podiums} podiów
-                </div>
+                <div className="text-xs text-slate-400">{detail(d)}</div>
               </div>
               <div className={`w-16 text-right text-xl font-extrabold tabular-nums ${color}`}>{val(d)}</div>
             </motion.a>
@@ -162,8 +160,25 @@ export default function Dashboard() {
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
-        <RankColumn title="Top 10 Elo (RPR)" sub="Race Power Ranking" list={ranked} val={(d) => String(Math.round(d.elo ?? 0))} color="text-violet-300" />
-        <RankColumn title="Top 10 LPR" sub="League Power Ranking" list={lprRanked} val={(d) => String(d.lpr ?? 0)} color="text-sky-300" />
+        <RankColumn
+          title="Top 10 Elo (RPR)"
+          sub="Race Power Ranking"
+          list={ranked}
+          val={(d) => String(Math.round(d.elo ?? 0))}
+          detail={(d) => `${d.stats.races} wyścigów · ${d.stats.wins} wygranych · ${d.stats.podiums} podiów`}
+          color="text-violet-300"
+        />
+        <RankColumn
+          title="Top 10 LPR"
+          sub="League Power Ranking"
+          list={lprRanked}
+          val={(d) => String(d.lpr ?? 0)}
+          detail={(d) => {
+            const gen = d.standings.filter((s) => s.cls === 'OPEN');
+            return `${gen.length} generalek · ${gen.filter((s) => s.pos === 1).length} tytułów · ${gen.filter((s) => s.pos <= 3).length} podiów`;
+          }}
+          color="text-sky-300"
+        />
       </section>
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

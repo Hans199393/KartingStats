@@ -38,7 +38,7 @@ function useRoute() {
 
 const NAV: { label: string; href: string; page: Route['page'] }[] = [
   { label: 'Start', href: '#/', page: 'home' },
-  { label: 'Ranking Elo', href: '#/ranking', page: 'ranking' },
+  { label: 'Rankingi', href: '#/ranking', page: 'ranking' },
   { label: 'Turnieje i ligi', href: '#/events', page: 'events' },
   { label: 'Zwycięzcy', href: '#/winners', page: 'winners' },
   { label: 'Porównaj', href: '#/compare', page: 'compare' },
