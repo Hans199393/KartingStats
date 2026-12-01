@@ -7,9 +7,17 @@ const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const fmtK = (v: number) => String(Number(v.toFixed(2))).replace('.', ',');
 
 function EloBreakdown({ round, x, el, field }: { round: EventRound; x: EventRound['results'][number]; el: EloDetail; field: number }) {
+  const { byId } = useData();
   const rivals = round.results.filter((r) => r.d !== x.d && r.el);
   const avgRival = rivals.length ? rivals.reduce((s, r) => s + r.el!.eb, 0) / rivals.length : 0;
   const delta = el.ea - el.eb;
+  const duels = rivals
+    .map((r) => ({
+      r,
+      chance: 1 / (1 + 10 ** ((r.el!.eb - el.eb) / 400)),
+      score: x.p < r.p ? 1 : x.p === r.p ? 0.5 : 0,
+    }))
+    .sort((a, b) => a.r.p - b.r.p);
   const items: [string, string][] = [
     ['Miejsce', `${posText(x.p, x.a)} z ${field}`],
     ['Elo przed wyścigiem', el.eb.toFixed(1)],
@@ -29,8 +37,45 @@ function EloBreakdown({ round, x, el, field }: { round: EventRound; x: EventRoun
         </div>
       ))}
       <p className="text-xs text-slate-500 sm:col-span-2">
-        Wynik oczekiwany to średnia z pojedynków z każdym rywalem wg różnicy Elo, a faktyczny to odsetek pokonanych (remis = 0,5).
+        Wynik oczekiwany to średnia szans z pojedynków z każdym rywalem (wg różnicy Elo), a faktyczny to odsetek pokonanych (remis = 0,5).
       </p>
+      <div className="mt-2 sm:col-span-2">
+        <div className="label mb-1.5">Pojedynki z rywalami ({duels.length})</div>
+        <div className="max-h-72 overflow-y-auto rounded-lg border border-white/10">
+          <table className="w-full text-xs">
+            <thead className="sticky top-0 bg-[#0d0d1a]">
+              <tr className="text-left text-slate-400">
+                <th className="px-3 py-1.5 font-semibold">Rywal</th>
+                <th className="px-3 py-1.5 text-right font-semibold">Miejsce</th>
+                <th className="px-3 py-1.5 text-right font-semibold">Elo przed</th>
+                <th className="px-3 py-1.5 text-right font-semibold">Szansa</th>
+                <th className="px-3 py-1.5 text-right font-semibold">Wynik</th>
+                <th className="px-3 py-1.5 text-right font-semibold">Różnica</th>
+              </tr>
+            </thead>
+            <tbody>
+              {duels.map(({ r, chance, score }) => {
+                const rd = byId.get(r.d);
+                const diff = score - chance;
+                return (
+                  <tr key={r.d} className="border-t border-white/5">
+                    <td className="px-3 py-1">{rd ? <DriverLink d={rd} className="text-xs" /> : r.d}</td>
+                    <td className="px-3 py-1 text-right tabular-nums text-slate-300">{posText(r.p, r.a)}</td>
+                    <td className="px-3 py-1 text-right tabular-nums text-slate-300">{r.el!.eb.toFixed(0)}</td>
+                    <td className="px-3 py-1 text-right tabular-nums text-slate-300">{(chance * 100).toFixed(0)}%</td>
+                    <td className={`px-3 py-1 text-right font-semibold ${score === 1 ? 'text-emerald-300' : score === 0 ? 'text-rose-300' : 'text-slate-300'}`}>
+                      {score === 1 ? 'wygrana' : score === 0 ? 'przegrana' : 'remis'}
+                    </td>
+                    <td className={`px-3 py-1 text-right tabular-nums ${diff >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                      {diff >= 0 ? '+' : ''}{(diff * 100).toFixed(0)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }
