@@ -29,22 +29,15 @@ SERIES_K = {'PCC': 48, 'RTT': 36, 'PLG': 24, 'PLW': 24, 'BC': 24}
 STAGE_MULT = {'S': 1.0, 'SF': 1.25, 'F': 1.5}
 # LPR: waga imprezy (PCC najważniejsze, potem RTT, ligi)
 LPR_WEIGHT = {'PCC': 3, 'RTT': 2}
+LPR_BONUS = {1: 40, 2: 20, 3: 10}
 
 
-def lpr_points(pos):
-    if pos == 1:
-        return 100
-    if pos == 2:
-        return 90
-    if pos == 3:
-        return 80
-    if pos <= 5:
-        return 70
-    if pos <= 10:
-        return 50
-    if pos <= 20:
-        return 30
-    return 10
+def lpr_points(pos, field):
+    """Punkty za miejsce w generalce: stromy spadek (każde miejsce = 80% poprzedniego), premia za podium
+    i mnożnik liczby uczestników (miejsce w dużej stawce jest warte więcej)."""
+    base = 100 * 0.8 ** (pos - 1) + LPR_BONUS.get(pos, 0)
+    return base * min(1.6, max(0.6, math.sqrt(field / 40)))
+
 
 # Daty przybliżone (pliki nie podają dat) - można poprawić ręcznie
 PCC_DATE = dt.date(2024, 9, 15)
@@ -730,7 +723,7 @@ def build(ex):
             b['elo'] = round(s_elo[key], 1) if s_games[key] else None
             b['elo_games'] = s_games[key]
             s_gen = [st for st in d['standings'] if st['cls'] == 'OPEN' and ev_by_id[st['e']]['series'] == s]
-            b['lpr'] = sum(lpr_points(st['pos']) * LPR_WEIGHT.get(s, 1) for st in s_gen) if s_gen else None
+            b['lpr'] = round(sum(lpr_points(st['pos'], st['of']) * LPR_WEIGHT.get(s, 1) for st in s_gen)) if s_gen else None
         d['by_series'] = by_series
         dist = defaultdict(int)
         for r in res:
@@ -741,7 +734,7 @@ def build(ex):
         d['elo_games'] = games[key]
         # LPR (League Power Ranking): suma punktów za miejsce w klasyfikacjach generalnych (OPEN) x waga imprezy
         gen = [s for s in d['standings'] if s['cls'] == 'OPEN']
-        d['lpr'] = sum(lpr_points(s['pos']) * LPR_WEIGHT.get(ev_by_id[s['e']]['series'], 1) for s in gen) if gen else None
+        d['lpr'] = round(sum(lpr_points(s['pos'], s['of']) * LPR_WEIGHT.get(ev_by_id[s['e']]['series'], 1) for s in gen)) if gen else None
 
     # rankingi (min. 10 wyścigów = klasyfikowany)
     ranked = sorted([d for d in drivers.values() if d['elo'] is not None and d['stats']['races'] >= 10], key=lambda x: -x['elo'])

@@ -8,12 +8,14 @@ import DriverProfile from './pages/DriverProfile';
 import Tournaments from './pages/Tournaments';
 import Compare from './pages/Compare';
 import Race from './pages/Race';
+import Winners from './pages/Winners';
 
-type Route = { page: 'home' | 'ranking' | 'driver' | 'events' | 'compare' | 'race'; a?: string; b?: string };
+type Route = { page: 'home' | 'ranking' | 'driver' | 'events' | 'compare' | 'race' | 'winners'; a?: string; b?: string };
 
 function parse(hash: string): Route {
   const [, page, a, b] = hash.replace(/^#/, '').split('/');
   if (page === 'ranking') return { page: 'ranking' };
+  if (page === 'winners') return { page: 'winners' };
   if (page === 'driver' && a) return { page: 'driver', a };
   if (page === 'events') return { page: 'events', a };
   if (page === 'race' && a) return { page: 'race', a: decodeURIComponent(a) };
@@ -38,6 +40,7 @@ const NAV: { label: string; href: string; page: Route['page'] }[] = [
   { label: 'Start', href: '#/', page: 'home' },
   { label: 'Ranking Elo', href: '#/ranking', page: 'ranking' },
   { label: 'Turnieje i ligi', href: '#/events', page: 'events' },
+  { label: 'Zwycięzcy', href: '#/winners', page: 'winners' },
   { label: 'Porównaj', href: '#/compare', page: 'compare' },
 ];
 
@@ -106,6 +109,7 @@ function Shell() {
               {route.page === 'events' && <Tournaments eventId={route.a} />}
               {route.page === 'compare' && <Compare aId={route.a} bId={route.b} />}
               {route.page === 'race' && <Race rid={route.a!} />}
+              {route.page === 'winners' && <Winners />}
             </motion.div>
           </AnimatePresence>
         )}

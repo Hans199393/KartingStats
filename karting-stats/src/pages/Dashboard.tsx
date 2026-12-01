@@ -1,15 +1,63 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Area, AreaChart, ResponsiveContainer } from 'recharts';
 import { SERIES_META, fmtDate, useData, type Driver } from '../data';
 import { CountUp, DriverLink, PosBadge, SeriesChip, StatCard } from '../ui';
 
+function RankColumn({ title, sub, list, val, color }: { title: string; sub: string; list: Driver[]; val: (d: Driver) => string; color: string }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? list : list.slice(0, 10);
+  return (
+    <div>
+      <div className="mb-4 flex items-end justify-between">
+        <h3 className="text-xl font-bold text-white">
+          {title} <span className="ml-1 text-xs font-medium text-slate-500">{sub}</span>
+        </h3>
+        <a href="#/ranking" className="text-sm font-semibold text-violet-300 hover:text-violet-200">
+          Pełny ranking
+        </a>
+      </div>
+      <div className="card overflow-hidden">
+        <div className={all ? 'max-h-[640px] overflow-y-auto' : ''}>
+          {shown.map((d, i) => (
+            <motion.a
+              key={d.id}
+              href={`#/driver/${d.id}`}
+              initial={{ opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: Math.min(i, 10) * 0.05 }}
+              className="flex items-center gap-4 border-b border-white/5 px-4 py-3 transition last:border-0 hover:bg-white/[0.06]"
+            >
+              <PosBadge p={i + 1} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-bold text-white">{d.name}</div>
+                <div className="text-xs text-slate-400">
+                  {d.stats.races} wyścigów · {d.stats.wins} wygranych · {d.stats.podiums} podiów
+                </div>
+              </div>
+              <div className={`w-16 text-right text-xl font-extrabold tabular-nums ${color}`}>{val(d)}</div>
+            </motion.a>
+          ))}
+        </div>
+        {list.length > 10 && (
+          <button onClick={() => setAll((v) => !v)} className="w-full border-t border-white/10 py-3 text-sm font-semibold text-violet-300 transition hover:bg-white/[0.05]">
+            {all ? 'Zwiń tabelę ▴' : `Rozwiń całą tabelę (${list.length}) ▾`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Leaderboard({ title, rows, unit, accent }: { title: string; rows: { d: Driver; v: number }[]; unit: string; accent: string }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? rows : rows.slice(0, 5);
   const max = Math.max(...rows.map((r) => r.v), 1);
   return (
     <div className="card p-5">
       <div className="label mb-3">{title}</div>
-      <div className="space-y-2.5">
-        {rows.map((r, i) => (
+      <div className={`space-y-2.5 ${all ? 'max-h-[420px] overflow-y-auto pr-1' : ''}`}>
+        {shown.map((r, i) => (
           <div key={r.d.id}>
             <div className="flex items-baseline justify-between text-sm">
               <span className="flex items-center gap-2">
@@ -21,11 +69,16 @@ function Leaderboard({ title, rows, unit, accent }: { title: string; rows: { d: 
               </span>
             </div>
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/5">
-              <motion.div initial={{ width: 0 }} animate={{ width: `${(r.v / max) * 100}%` }} transition={{ duration: 0.9, delay: 0.1 * i }} className="h-full rounded-full" style={{ background: accent }} />
+              <motion.div initial={{ width: 0 }} animate={{ width: `${(r.v / max) * 100}%` }} transition={{ duration: 0.9, delay: 0.1 * Math.min(i, 5) }} className="h-full rounded-full" style={{ background: accent }} />
             </div>
           </div>
         ))}
       </div>
+      {rows.length > 5 && (
+        <button onClick={() => setAll((v) => !v)} className="mt-3 w-full rounded-lg bg-white/5 py-2 text-xs font-semibold text-violet-300 transition hover:bg-white/10">
+          {all ? 'Zwiń ▴' : `Rozwiń całą tabelę (${rows.length}) ▾`}
+        </button>
+      )}
     </div>
   );
 }
@@ -36,12 +89,11 @@ export default function Dashboard() {
   const drivers = data.drivers;
   const totalResults = drivers.reduce((s, d) => s + d.stats.races, 0);
   const races = new Set(data.events.flatMap((e) => e.rounds.map((r) => r.rid))).size;
-  const top = (f: (d: Driver) => number, n = 5) =>
+  const top = (f: (d: Driver) => number) =>
     drivers
       .map((d) => ({ d, v: f(d) }))
       .filter((x) => x.v > 0)
-      .sort((a, b) => b.v - a.v)
-      .slice(0, n);
+      .sort((a, b) => b.v - a.v);
   const leader = ranked[0];
   const lprRanked = [...drivers].filter((d) => d.lpr_rank !== null).sort((a, b) => (a.lpr_rank ?? 0) - (b.lpr_rank ?? 0));
   const spark = leader.elo_hist.map((h) => ({ elo: h[1] }));
@@ -110,42 +162,8 @@ export default function Dashboard() {
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
-        {[
-          { title: 'Top 10 Elo (RPR)', sub: 'Race Power Ranking', list: ranked.slice(0, 10), val: (d: Driver) => String(Math.round(d.elo ?? 0)), color: 'text-violet-300' },
-          { title: 'Top 10 LPR', sub: 'League Power Ranking', list: lprRanked.slice(0, 10), val: (d: Driver) => String(d.lpr ?? 0), color: 'text-sky-300' },
-        ].map((col) => (
-          <div key={col.title}>
-            <div className="mb-4 flex items-end justify-between">
-              <h3 className="text-xl font-bold text-white">
-                {col.title} <span className="ml-1 text-xs font-medium text-slate-500">{col.sub}</span>
-              </h3>
-              <a href="#/ranking" className="text-sm font-semibold text-violet-300 hover:text-violet-200">
-                Pełny ranking
-              </a>
-            </div>
-            <div className="card overflow-hidden">
-              {col.list.map((d, i) => (
-                <motion.a
-                  key={d.id}
-                  href={`#/driver/${d.id}`}
-                  initial={{ opacity: 0, x: -16 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.05 * i }}
-                  className="flex items-center gap-4 border-b border-white/5 px-4 py-3 transition last:border-0 hover:bg-white/[0.06]"
-                >
-                  <PosBadge p={i + 1} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-bold text-white">{d.name}</div>
-                    <div className="text-xs text-slate-400">
-                      {d.stats.races} wyścigów · {d.stats.wins} wygranych · {d.stats.podiums} podiów
-                    </div>
-                  </div>
-                  <div className={`w-16 text-right text-xl font-extrabold tabular-nums ${col.color}`}>{col.val(d)}</div>
-                </motion.a>
-              ))}
-            </div>
-          </div>
-        ))}
+        <RankColumn title="Top 10 Elo (RPR)" sub="Race Power Ranking" list={ranked} val={(d) => String(Math.round(d.elo ?? 0))} color="text-violet-300" />
+        <RankColumn title="Top 10 LPR" sub="League Power Ranking" list={lprRanked} val={(d) => String(d.lpr ?? 0)} color="text-sky-300" />
       </section>
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

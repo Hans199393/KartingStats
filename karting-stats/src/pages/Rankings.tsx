@@ -76,8 +76,7 @@ export default function Rankings() {
 
   return (
     <div>
-      <PageTitle title="Ranking kierowców" sub="Elo (RPR, Race Power Ranking) porównuje wyniki w każdym wyścigu i uwzględnia siłę stawki oraz wagę imprezy: PCC > RTT > ligi. LPR (League Power Ranking) liczy się wyłącznie z klasyfikacji generalnych (nie z pojedynczych wyścigów) – to suma punktów za miejsce w generalce (1. = 100, 2. = 90, 3. = 80, 4–5. = 70, 6–10. = 50, 11–20. = 30, dalej 10) razy waga imprezy (PCC ×3, RTT ×2, ligi ×1). Kliknij nagłówek kolumny, by sortować." />
-      <div className="card mb-5 flex flex-wrap items-center gap-4 p-4">
+      <PageTitle title="Ranking kierowców" sub="Elo (RPR, Race Power Ranking) porównuje wyniki w każdym wyścigu i uwzględnia siłę stawki oraz wagę imprezy: PCC > RTT > ligi.       LPR (League Power Ranking) liczy się wyłącznie z klasyfikacji generalnych (nie z pojedynczych wyścigów) – to suma punktów za miejsce w generalce. Punkty spadają stromo (1. = 100, każde kolejne miejsce to 80% poprzedniego), za podium jest premia (+40, +20, +10), a całość mnoży się przez liczebność stawki (więcej uczestników = więcej punktów, od ×0,6 do ×1,6) i wagę imprezy (PCC ×3, RTT ×2, ligi ×1). Kliknij nagłówek kolumny, by sortować." />      <div className="card mb-5 flex flex-wrap items-center gap-4 p-4">
         <div className="min-w-48 flex-1">
           <input className="input" placeholder="Filtruj po nazwisku..." value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
