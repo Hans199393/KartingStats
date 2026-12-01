@@ -68,13 +68,24 @@ export interface Driver {
   lpr_rank: number | null;
 }
 
+export interface EloDetail {
+  eb: number; // Elo przed wyścigiem
+  ea: number; // Elo po wyścigu
+  ex: number; // średni wynik oczekiwany
+  ac: number; // średni wynik faktyczny
+  k: number; // efektywne K
+  new: boolean; // mnożnik x1,5 dla pierwszych 10 startów
+}
+
 export interface EventRound {
   rid: string;
   name: string;
   date: string | null;
   heat: string | null;
   stage: string | null;
-  results: { d: string; p: number; pt: number | null; a: 0 | 1 }[];
+  k: number;
+  mult: number;
+  results: { d: string; p: number; pt: number | null; a: 0 | 1; el?: EloDetail }[];
 }
 
 export interface KEvent {

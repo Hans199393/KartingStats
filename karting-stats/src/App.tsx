@@ -7,14 +7,16 @@ import Rankings from './pages/Rankings';
 import DriverProfile from './pages/DriverProfile';
 import Tournaments from './pages/Tournaments';
 import Compare from './pages/Compare';
+import Race from './pages/Race';
 
-type Route = { page: 'home' | 'ranking' | 'driver' | 'events' | 'compare'; a?: string; b?: string };
+type Route = { page: 'home' | 'ranking' | 'driver' | 'events' | 'compare' | 'race'; a?: string; b?: string };
 
 function parse(hash: string): Route {
   const [, page, a, b] = hash.replace(/^#/, '').split('/');
   if (page === 'ranking') return { page: 'ranking' };
   if (page === 'driver' && a) return { page: 'driver', a };
   if (page === 'events') return { page: 'events', a };
+  if (page === 'race' && a) return { page: 'race', a: decodeURIComponent(a) };
   if (page === 'compare') return { page: 'compare', a, b };
   return { page: 'home' };
 }
@@ -66,10 +68,10 @@ function Shell() {
                 key={n.href}
                 href={n.href}
                 className={`relative rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
-                  route.page === n.page ? 'text-white' : 'text-slate-400 hover:text-white'
+                  route.page === n.page || (n.page === 'events' && route.page === 'race') ? 'text-white' : 'text-slate-400 hover:text-white'
                 }`}
               >
-                {route.page === n.page && (
+                {(route.page === n.page || (n.page === 'events' && route.page === 'race')) && (
                   <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-lg bg-white/10" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />
                 )}
                 <span className="relative">{n.label}</span>
@@ -103,6 +105,7 @@ function Shell() {
               {route.page === 'driver' && <DriverProfile id={route.a!} />}
               {route.page === 'events' && <Tournaments eventId={route.a} />}
               {route.page === 'compare' && <Compare aId={route.a} bId={route.b} />}
+              {route.page === 'race' && <Race rid={route.a!} />}
             </motion.div>
           </AnimatePresence>
         )}

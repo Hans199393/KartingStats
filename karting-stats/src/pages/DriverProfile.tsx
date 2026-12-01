@@ -212,7 +212,7 @@ export default function DriverProfile({ id }: { id: string }) {
                         {rows.map((r) => (
                           <tr key={r.r} className="border-t border-white/5">
                             <td className="td text-slate-200">
-                              {r.n}
+                              <a href={`#/race/${encodeURIComponent(r.r)}`} className="text-violet-300 hover:underline" title="Szczegóły wyścigu i Elo">{r.n}</a>
                               {r.h ? <span className="ml-2 text-xs text-slate-500">{r.h}</span> : null}
                               {r.q ? <span className="ml-2 rounded bg-cyan-400/15 px-1.5 text-[10px] font-bold text-cyan-300">POLE</span> : null}
                               {r.bl ? <span className="ml-1 rounded bg-fuchsia-400/15 px-1.5 text-[10px] font-bold text-fuchsia-300">BL</span> : null}

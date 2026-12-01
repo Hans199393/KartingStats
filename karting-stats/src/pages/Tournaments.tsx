@@ -63,11 +63,14 @@ function EventDetail({ ev }: { ev: KEvent }) {
             ))}
           </div>
           <div className="max-h-[480px] overflow-y-auto">
-            {!activeRound && <div className="p-6 text-sm text-slate-400">Wybierz rundę, aby zobaczyć miejsca wszystkich kierowców.</div>}
+            {!activeRound && <div className="p-6 text-sm text-slate-400">Wybierz rundę, aby zobaczyć miejsca kierowców, a potem otwórz jej szczegóły z rozpisanym Elo.</div>}
             {activeRound && (
               <div>
-                <div className="px-4 py-2 text-xs text-slate-400">
-                  {activeRound.name} · {fmtDate(activeRound.date, ev.approx_dates)} · {activeRound.results.length} startujących
+                <div className="flex items-center justify-between gap-3 px-4 py-2 text-xs text-slate-400">
+                  <span>{activeRound.name} · {fmtDate(activeRound.date, ev.approx_dates)} · {activeRound.results.length} startujących</span>
+                  <a href={`#/race/${encodeURIComponent(activeRound.rid)}`} className="shrink-0 rounded-lg bg-violet-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-violet-400">
+                    Szczegóły wyścigu i Elo →
+                  </a>
                 </div>
                 {activeRound.results.map((x) => {
                   const d = byId.get(x.d);

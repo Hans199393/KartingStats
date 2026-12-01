@@ -632,6 +632,7 @@ def build(ex):
             for i, a in enumerate(ents):
                 ra = elo[a['key']]
                 tot = 0.0
+                exp_sum = act_sum = 0.0
                 for j, b in enumerate(ents):
                     if i == j:
                         continue
@@ -639,8 +640,12 @@ def build(ex):
                     exp = 1 / (1 + 10 ** ((rb - ra) / 400))
                     s = 1.0 if a['pos'] < b['pos'] else (0.5 if a['pos'] == b['pos'] else 0.0)
                     tot += s - exp
+                    exp_sum += exp
+                    act_sum += s
                 k = k_base * (1.5 if games[a['key']] < 10 else 1.0)
                 delta[a['key']] = k * tot / (n - 1)
+                a['elo_info'] = {'eb': round(ra, 1), 'ex': round(exp_sum / (n - 1), 3), 'ac': round(act_sum / (n - 1), 3),
+                                 'k': k, 'new': games[a['key']] < 10}
             for key, dl in delta.items():
                 elo[key] += dl
                 games[key] += 1
@@ -758,7 +763,9 @@ def build(ex):
             'approx_dates': ev['approx_dates'], 'date_start': min(dates) if dates else None, 'date_end': max(dates) if dates else None,
             'standings': [{'pos': s['pos'], 'd': driver_id(s['key']), 'total': s['total'], 'cls': s['cls']} for s in sorted(ev['standings'], key=lambda s: (s['cls'], s['pos']))],
             'rounds': [{'rid': r['rid'], 'name': r['name'], 'date': r['date'], 'heat': r.get('heat'), 'stage': r.get('stage'),
-                        'results': [{'d': driver_id(e['key']), 'p': e['pos'], 'pt': e.get('pts'), 'a': 1 if e.get('approx') else 0} for e in r['entries']]}
+                        'k': SERIES_K[ev['series']], 'mult': r.get('mult', 1.0),
+                        'results': [{'d': driver_id(e['key']), 'p': e['pos'], 'pt': e.get('pts'), 'a': 1 if e.get('approx') else 0,
+                                     **({'el': {**e['elo_info'], 'ea': e['elo_after']}} if 'elo_info' in e else {})} for e in r['entries']]}
                        for r in ev['rounds']],
         })
     return {'generated': dt.datetime.now().isoformat(timespec='seconds'), 'series': SERIES, 'events': events,
