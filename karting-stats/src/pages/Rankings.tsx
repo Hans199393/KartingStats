@@ -58,7 +58,8 @@ export default function Rankings() {
           return r[sort];
       }
     };
-    out.sort((a, b) => val(b) - val(a) || b.races - a.races);
+    const provisional = (r: Row) => ((sort === 'elo' || sort === 'lpr') && r.d.stats.races < 10 ? 1 : 0);
+    out.sort((a, b) => provisional(a) - provisional(b) || val(b) - val(a) || b.races - a.races);
     return out;
   }, [data, series, minRaces, sort]);
 
@@ -112,7 +113,9 @@ export default function Rankings() {
                 <td className={`td text-right text-lg font-extrabold tabular-nums ${r.d.elo_rank ? 'text-violet-300' : 'text-slate-500'}`} title={r.d.elo_rank ? undefined : 'Elo wstępne: poniżej 10 wyścigów'}>
                   {r.d.elo ? `${r.d.elo_rank ? '' : '~'}${Math.round(r.d.elo)}` : '—'}
                 </td>
-                <td className="td text-right text-lg font-extrabold tabular-nums text-sky-300">{r.d.lpr?.toFixed(1) ?? '—'}</td>
+                <td className={`td text-right text-lg font-extrabold tabular-nums ${r.d.lpr_rank ? 'text-sky-300' : 'text-slate-500'}`}>
+                  {r.d.lpr != null ? `${r.d.lpr_rank ? '' : '~'}${r.d.lpr.toFixed(1)}` : '—'}
+                </td>
                 <td className="td text-right tabular-nums">{r.races}</td>
                 <td className="td text-right font-semibold tabular-nums text-amber-300">{r.wins}</td>
                 <td className="td text-right tabular-nums text-slate-300">{r.races ? ((r.wins / r.races) * 100).toFixed(0) : 0}%</td>
