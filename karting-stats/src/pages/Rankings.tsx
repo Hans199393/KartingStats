@@ -27,9 +27,10 @@ const COLS: { key: SortKey; label: string }[] = [
 export default function Rankings() {
   const { data } = useData();
   const [series, setSeries] = useState<string>('ALL');
-  const [minRaces, setMinRaces] = useState(10);
+  const [minRaces, setMinRaces] = useState(1);
   const [sort, setSort] = useState<SortKey>('elo');
   const [q, setQ] = useState('');
+  const [limit, setLimit] = useState(100);
 
   const rows = useMemo(() => {
     if (!data) return [];
@@ -80,7 +81,7 @@ export default function Rankings() {
         </div>
         <label className="flex items-center gap-3 text-xs text-slate-400">
           Min. wyścigów: <span className="w-6 text-center font-bold text-white">{minRaces}</span>
-          <input type="range" min={1} max={60} value={minRaces} onChange={(e) => setMinRaces(Number(e.target.value))} className="accent-violet-500" />
+          <input type="range" min={1} max={60} value={minRaces} onChange={(e) => { setMinRaces(Number(e.target.value)); setLimit(100); }} className="accent-violet-500" />
         </label>
       </div>
 
@@ -99,13 +100,15 @@ export default function Rankings() {
             </tr>
           </thead>
           <tbody>
-            {shown.slice(0, 200).map((r, i) => (
+            {shown.slice(0, limit).map((r, i) => (
               <motion.tr key={r.d.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(i, 20) * 0.02 }} className="border-b border-white/5 transition hover:bg-white/[0.05]">
                 <td className="td font-bold text-slate-500">{i + 1}</td>
                 <td className="td">
                   <DriverLink d={r.d} />
                 </td>
-                <td className="td text-right text-lg font-extrabold tabular-nums text-violet-300">{r.d.elo ? Math.round(r.d.elo) : '—'}</td>
+                <td className={`td text-right text-lg font-extrabold tabular-nums ${r.d.elo_rank ? 'text-violet-300' : 'text-slate-500'}`} title={r.d.elo_rank ? undefined : 'Elo wstępne: poniżej 10 wyścigów'}>
+                  {r.d.elo ? `${r.d.elo_rank ? '' : '~'}${Math.round(r.d.elo)}` : '—'}
+                </td>
                 <td className="td text-right tabular-nums">{r.races}</td>
                 <td className="td text-right font-semibold tabular-nums text-amber-300">{r.wins}</td>
                 <td className="td text-right tabular-nums text-slate-300">{r.races ? ((r.wins / r.races) * 100).toFixed(0) : 0}%</td>
@@ -118,8 +121,15 @@ export default function Rankings() {
         </table>
         {shown.length === 0 && <div className="p-8 text-center text-slate-400">Brak kierowców spełniających kryteria.</div>}
       </div>
+      {shown.length > limit && (
+        <div className="mt-4 text-center">
+          <button onClick={() => setLimit((l) => l + 200)} className="rounded-xl bg-white/10 px-5 py-2 text-sm font-bold text-white transition hover:bg-white/20">
+            Pokaż więcej
+          </button>
+        </div>
+      )}
       <p className="mt-3 text-xs text-slate-500">
-        Pokazano {Math.min(shown.length, 200)} z {shown.length} kierowców. Miejsca oznaczone „+" (np. 21+) to start bez punktów w plikach, w których podano tylko punkty.
+        Pokazano {Math.min(shown.length, limit)} z {shown.length} kierowców. Elo z „~" jest wstępne (poniżej 10 wyścigów). Miejsca oznaczone „+" (np. 21+) to start bez punktów w plikach, w których podano tylko punkty.
       </p>
     </div>
   );
