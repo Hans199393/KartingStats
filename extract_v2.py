@@ -27,6 +27,24 @@ SERIES = {
 # K bazowe do Elo: PCC > RTT > reszta
 SERIES_K = {'PCC': 48, 'RTT': 36, 'PLG': 24, 'PLW': 24, 'BC': 24}
 STAGE_MULT = {'S': 1.0, 'SF': 1.25, 'F': 1.5}
+# LPR: waga imprezy (PCC najważniejsze, potem RTT, ligi)
+LPR_WEIGHT = {'PCC': 3, 'RTT': 2}
+
+
+def lpr_points(pos):
+    if pos == 1:
+        return 100
+    if pos == 2:
+        return 90
+    if pos == 3:
+        return 80
+    if pos <= 5:
+        return 70
+    if pos <= 10:
+        return 50
+    if pos <= 20:
+        return 30
+    return 10
 
 # Daty przybliżone (pliki nie podają dat) - można poprawić ręcznie
 PCC_DATE = dt.date(2024, 9, 15)
@@ -104,8 +122,14 @@ class Identity:
         self.groups = {}  # key -> {'variants': Counter-like dict (name, order)->count}
 
     @staticmethod
+    def clean(name):
+        # oznaczenie kategorii (M)/(J) bywa na początku lub na końcu nazwiska
+        s = re.sub(r'^\(\w\)\s*|\s*\(\w\)$', '', str(name).strip())
+        return re.sub(r'\s+', ' ', s).strip()
+
+    @staticmethod
     def key(name):
-        clean = re.sub(r'^\(\w\)\s*', '', str(name).strip())  # prefiks "(J)" = junior
+        clean = Identity.clean(name)
         words = re.split(r'\s+', strip_diacritics(clean).strip().lower())
         words = [WORD_ALIAS.get(DIMINUTIVES.get(w, w), DIMINUTIVES.get(w, w)) for w in words if w]
         return frozenset(words)
@@ -118,7 +142,7 @@ class Identity:
 
     @staticmethod
     def pretty(raw):
-        raw = re.sub(r'\s+', ' ', raw.strip())
+        raw = Identity.clean(raw)
         if raw.isupper() or raw.islower():
             raw = raw.title()
         return raw
@@ -676,13 +700,20 @@ def build(ex):
         d['elo'] = round(elo[key], 1) if games[key] else None
         d['elo_peak'] = round(peak.get(key, 1500.0), 1) if games[key] else None
         d['elo_games'] = games[key]
+        # LPR (League Power Ranking): punkty za miejsce x waga imprezy, średnio na start
+        lpr_sum = sum(lpr_points(r['p']) * LPR_WEIGHT.get(ev_by_id[r['e']]['series'], 1) for r in res)
+        d['lpr'] = round(lpr_sum / nr, 1) if nr else None
 
-    # ranking Elo (min. 10 wyścigów = klasyfikowany)
+    # rankingi (min. 10 wyścigów = klasyfikowany)
     ranked = sorted([d for d in drivers.values() if d['elo'] is not None and d['stats']['races'] >= 10], key=lambda x: -x['elo'])
     for i, d in enumerate(ranked):
         d['elo_rank'] = i + 1
+    lpr_ranked = sorted([d for d in drivers.values() if d['lpr'] is not None and d['stats']['races'] >= 10], key=lambda x: -x['lpr'])
+    for i, d in enumerate(lpr_ranked):
+        d['lpr_rank'] = i + 1
     for d in drivers.values():
         d.setdefault('elo_rank', None)
+        d.setdefault('lpr_rank', None)
         d['results'].sort(key=lambda r: (r['d'] or '9999'))
 
     events = []

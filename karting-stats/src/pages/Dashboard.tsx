@@ -43,6 +43,7 @@ export default function Dashboard() {
       .sort((a, b) => b.v - a.v)
       .slice(0, n);
   const leader = ranked[0];
+  const lprRanked = [...drivers].filter((d) => d.lpr_rank !== null).sort((a, b) => (a.lpr_rank ?? 0) - (b.lpr_rank ?? 0));
   const spark = leader.elo_hist.map((h) => ({ elo: h[1] }));
   const events = [...data.events].sort((a, b) => (b.date_start ?? '').localeCompare(a.date_start ?? ''));
 
@@ -108,38 +109,43 @@ export default function Dashboard() {
         <StatCard label="Turniejów i sezonów" value={data.events.length} accent="#f5c542" delay={0.15} />
       </section>
 
-      <section>
-        <div className="mb-4 flex items-end justify-between">
-          <h3 className="text-xl font-bold text-white">Top 10 rankingu Elo</h3>
-          <a href="#/ranking" className="text-sm font-semibold text-violet-300 hover:text-violet-200">
-            Pełny ranking
-          </a>
-        </div>
-        <div className="card overflow-hidden">
-          {ranked.slice(0, 10).map((d, i) => (
-            <motion.a
-              key={d.id}
-              href={`#/driver/${d.id}`}
-              initial={{ opacity: 0, x: -16 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.05 * i }}
-              className="flex items-center gap-4 border-b border-white/5 px-4 py-3 transition last:border-0 hover:bg-white/[0.06]"
-            >
-              <PosBadge p={i + 1} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-bold text-white">{d.name}</div>
-                <div className="text-xs text-slate-400">
-                  {d.stats.races} wyścigów · {d.stats.wins} wygranych · {d.stats.podiums} podiów
-                </div>
-              </div>
-              <div className="hidden text-right text-xs text-slate-400 sm:block">
-                śr. miejsce
-                <div className="text-sm font-bold text-white">{d.stats.avg_pos?.toFixed(2)}</div>
-              </div>
-              <div className="w-16 text-right text-xl font-extrabold tabular-nums text-violet-300">{Math.round(d.elo ?? 0)}</div>
-            </motion.a>
-          ))}
-        </div>
+      <section className="grid gap-6 lg:grid-cols-2">
+        {[
+          { title: 'Top 10 Elo (RPR)', sub: 'Race Power Ranking', list: ranked.slice(0, 10), val: (d: Driver) => String(Math.round(d.elo ?? 0)), color: 'text-violet-300' },
+          { title: 'Top 10 LPR', sub: 'League Power Ranking', list: lprRanked.slice(0, 10), val: (d: Driver) => (d.lpr ?? 0).toFixed(1), color: 'text-sky-300' },
+        ].map((col) => (
+          <div key={col.title}>
+            <div className="mb-4 flex items-end justify-between">
+              <h3 className="text-xl font-bold text-white">
+                {col.title} <span className="ml-1 text-xs font-medium text-slate-500">{col.sub}</span>
+              </h3>
+              <a href="#/ranking" className="text-sm font-semibold text-violet-300 hover:text-violet-200">
+                Pełny ranking
+              </a>
+            </div>
+            <div className="card overflow-hidden">
+              {col.list.map((d, i) => (
+                <motion.a
+                  key={d.id}
+                  href={`#/driver/${d.id}`}
+                  initial={{ opacity: 0, x: -16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.05 * i }}
+                  className="flex items-center gap-4 border-b border-white/5 px-4 py-3 transition last:border-0 hover:bg-white/[0.06]"
+                >
+                  <PosBadge p={i + 1} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-bold text-white">{d.name}</div>
+                    <div className="text-xs text-slate-400">
+                      {d.stats.races} wyścigów · {d.stats.wins} wygranych · {d.stats.podiums} podiów
+                    </div>
+                  </div>
+                  <div className={`w-16 text-right text-xl font-extrabold tabular-nums ${col.color}`}>{col.val(d)}</div>
+                </motion.a>
+              ))}
+            </div>
+          </div>
+        ))}
       </section>
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

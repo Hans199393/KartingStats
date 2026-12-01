@@ -61,6 +61,8 @@ export interface Driver {
   elo_peak: number | null;
   elo_games: number;
   elo_rank: number | null;
+  lpr: number | null;
+  lpr_rank: number | null;
 }
 
 export interface EventRound {

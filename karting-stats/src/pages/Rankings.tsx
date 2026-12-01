@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { SERIES_META, norm, summarize, useData, type Driver } from '../data';
 import { DriverLink, PageTitle } from '../ui';
 
-type SortKey = 'elo' | 'wins' | 'podiums' | 'races' | 'avg' | 'titles' | 'winpct';
+type SortKey = 'elo' | 'lpr' | 'wins' | 'podiums' | 'races' | 'avg' | 'titles' | 'winpct';
 
 interface Row {
   d: Driver;
@@ -15,7 +15,8 @@ interface Row {
 }
 
 const COLS: { key: SortKey; label: string }[] = [
-  { key: 'elo', label: 'Elo' },
+  { key: 'elo', label: 'Elo (RPR)' },
+  { key: 'lpr', label: 'LPR' },
   { key: 'races', label: 'Wyścigi' },
   { key: 'wins', label: 'Wygrane' },
   { key: 'winpct', label: '% wygr.' },
@@ -47,6 +48,8 @@ export default function Rankings() {
       switch (sort) {
         case 'elo':
           return r.d.elo ?? 0;
+        case 'lpr':
+          return r.d.lpr ?? 0;
         case 'avg':
           return -(r.avg ?? 99);
         case 'winpct':
@@ -63,7 +66,7 @@ export default function Rankings() {
 
   return (
     <div>
-      <PageTitle title="Ranking kierowców" sub="Elo uwzględnia siłę stawki i wagę imprezy: PCC liczy się najbardziej, potem RTT, a na końcu ligi. Elo jest globalne, a statystyki obok zmieniają się wraz z filtrem serii." />
+      <PageTitle title="Ranking kierowców" sub="Elo (RPR, Race Power Ranking) porównuje wyniki w każdym wyścigu i uwzględnia siłę stawki oraz wagę imprezy: PCC > RTT > ligi. LPR (League Power Ranking) to średnia punktów za miejsce (1. = 100, 2. = 90, 3. = 80, 4–5. = 70, 6–10. = 50, 11–20. = 30, dalej 10) razy waga imprezy (PCC ×3, RTT ×2, ligi ×1). Kliknij nagłówek kolumny, by sortować." />
       <div className="card mb-5 flex flex-wrap items-center gap-4 p-4">
         <div className="min-w-48 flex-1">
           <input className="input" placeholder="Filtruj po nazwisku..." value={q} onChange={(e) => setQ(e.target.value)} />
@@ -109,6 +112,7 @@ export default function Rankings() {
                 <td className={`td text-right text-lg font-extrabold tabular-nums ${r.d.elo_rank ? 'text-violet-300' : 'text-slate-500'}`} title={r.d.elo_rank ? undefined : 'Elo wstępne: poniżej 10 wyścigów'}>
                   {r.d.elo ? `${r.d.elo_rank ? '' : '~'}${Math.round(r.d.elo)}` : '—'}
                 </td>
+                <td className="td text-right text-lg font-extrabold tabular-nums text-sky-300">{r.d.lpr?.toFixed(1) ?? '—'}</td>
                 <td className="td text-right tabular-nums">{r.races}</td>
                 <td className="td text-right font-semibold tabular-nums text-amber-300">{r.wins}</td>
                 <td className="td text-right tabular-nums text-slate-300">{r.races ? ((r.wins / r.races) * 100).toFixed(0) : 0}%</td>
