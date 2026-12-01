@@ -12,6 +12,9 @@ interface Row {
   podiums: number;
   avg: number | null;
   titles: number;
+  elo: number | null;
+  lpr: number | null;
+  settled: boolean;
 }
 
 const COLS: { key: SortKey; label: string }[] = [
@@ -42,14 +45,20 @@ export default function Rankings() {
       if (res.length < minRaces) continue;
       const s = summarize(res);
       const titles = d.standings.filter((st) => st.pos === 1 && st.cls === 'OPEN' && (series === 'ALL' || evSeries.get(st.e) === series)).length;
-      out.push({ d, races: s.races, wins: s.wins, podiums: s.podiums, avg: s.avg, titles });
+      const bs = series === 'ALL' ? null : d.by_series[series];
+      out.push({
+        d, races: s.races, wins: s.wins, podiums: s.podiums, avg: s.avg, titles,
+        elo: bs ? bs.elo : d.elo,
+        lpr: bs ? bs.lpr : d.lpr,
+        settled: (bs ? bs.elo_games : d.stats.races) >= 10,
+      });
     }
     const val = (r: Row) => {
       switch (sort) {
         case 'elo':
-          return r.d.elo ?? 0;
+          return r.elo ?? 0;
         case 'lpr':
-          return r.d.lpr ?? 0;
+          return r.lpr ?? 0;
         case 'avg':
           return -(r.avg ?? 99);
         case 'winpct':
@@ -58,7 +67,7 @@ export default function Rankings() {
           return r[sort];
       }
     };
-    const provisional = (r: Row) => ((sort === 'elo' || sort === 'lpr') && r.d.stats.races < 10 ? 1 : 0);
+    const provisional = (r: Row) => (sort === 'elo' && !r.settled ? 1 : 0);
     out.sort((a, b) => provisional(a) - provisional(b) || val(b) - val(a) || b.races - a.races);
     return out;
   }, [data, series, minRaces, sort]);
@@ -67,7 +76,7 @@ export default function Rankings() {
 
   return (
     <div>
-      <PageTitle title="Ranking kierowców" sub="Elo (RPR, Race Power Ranking) porównuje wyniki w każdym wyścigu i uwzględnia siłę stawki oraz wagę imprezy: PCC > RTT > ligi. LPR (League Power Ranking) to średnia punktów za miejsce (1. = 100, 2. = 90, 3. = 80, 4–5. = 70, 6–10. = 50, 11–20. = 30, dalej 10) razy waga imprezy (PCC ×3, RTT ×2, ligi ×1). Kliknij nagłówek kolumny, by sortować." />
+      <PageTitle title="Ranking kierowców" sub="Elo (RPR, Race Power Ranking) porównuje wyniki w każdym wyścigu i uwzględnia siłę stawki oraz wagę imprezy: PCC > RTT > ligi. LPR (League Power Ranking) liczy się wyłącznie z klasyfikacji generalnych (nie z pojedynczych wyścigów) – to suma punktów za miejsce w generalce (1. = 100, 2. = 90, 3. = 80, 4–5. = 70, 6–10. = 50, 11–20. = 30, dalej 10) razy waga imprezy (PCC ×3, RTT ×2, ligi ×1). Kliknij nagłówek kolumny, by sortować." />
       <div className="card mb-5 flex flex-wrap items-center gap-4 p-4">
         <div className="min-w-48 flex-1">
           <input className="input" placeholder="Filtruj po nazwisku..." value={q} onChange={(e) => setQ(e.target.value)} />
@@ -110,11 +119,11 @@ export default function Rankings() {
                 <td className="td">
                   <DriverLink d={r.d} />
                 </td>
-                <td className={`td text-right text-lg font-extrabold tabular-nums ${r.d.elo_rank ? 'text-violet-300' : 'text-slate-500'}`} title={r.d.elo_rank ? undefined : 'Elo wstępne: poniżej 10 wyścigów'}>
-                  {r.d.elo ? `${r.d.elo_rank ? '' : '~'}${Math.round(r.d.elo)}` : '—'}
+                <td className={`td text-right text-lg font-extrabold tabular-nums ${r.settled ? 'text-violet-300' : 'text-slate-500'}`} title={r.settled ? undefined : 'Elo wstępne: poniżej 10 wyścigów'}>
+                  {r.elo ? `${r.settled ? '' : '~'}${Math.round(r.elo)}` : '—'}
                 </td>
-                <td className={`td text-right text-lg font-extrabold tabular-nums ${r.d.lpr_rank ? 'text-sky-300' : 'text-slate-500'}`}>
-                  {r.d.lpr != null ? `${r.d.lpr_rank ? '' : '~'}${r.d.lpr.toFixed(1)}` : '—'}
+                <td className="td text-right text-lg font-extrabold tabular-nums text-sky-300">
+                  {r.lpr != null ? r.lpr : '—'}
                 </td>
                 <td className="td text-right tabular-nums">{r.races}</td>
                 <td className="td text-right font-semibold tabular-nums text-amber-300">{r.wins}</td>

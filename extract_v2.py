@@ -649,6 +649,35 @@ def build(ex):
         for e in ents:
             e['elo_after'] = round(elo[e['key']], 1)
 
+    # Elo liczone osobno dla każdej serii (do filtrowania rankingu po lidze/turnieju)
+    series_elo = {}
+    for ser in SERIES:
+        s_elo, s_games = defaultdict(lambda: 1500.0), defaultdict(int)
+        for race in races:
+            if race['series'] != ser:
+                continue
+            ents = race['entries']
+            n = len(ents)
+            if n < 2:
+                continue
+            k_base = SERIES_K[ser] * race.get('mult', 1.0)
+            delta = {}
+            for i, a in enumerate(ents):
+                ra = s_elo[a['key']]
+                tot = 0.0
+                for j, b in enumerate(ents):
+                    if i == j:
+                        continue
+                    exp = 1 / (1 + 10 ** ((s_elo[b['key']] - ra) / 400))
+                    s = 1.0 if a['pos'] < b['pos'] else (0.5 if a['pos'] == b['pos'] else 0.0)
+                    tot += s - exp
+                k = k_base * (1.5 if s_games[a['key']] < 10 else 1.0)
+                delta[a['key']] = k * tot / (n - 1)
+            for key, dl in delta.items():
+                s_elo[key] += dl
+                s_games[key] += 1
+        series_elo[ser] = (s_elo, s_games)
+
     # klasyfikacje końcowe
     for ev in ex.events:
         for s in ev['standings']:
@@ -692,6 +721,11 @@ def build(ex):
             b['best'] = min(b['best'], r['p'])
         for s, b in by_series.items():
             b['avg_pos'] = round(b.pop('sum') / b['races'], 2)
+            s_elo, s_games = series_elo[s]
+            b['elo'] = round(s_elo[key], 1) if s_games[key] else None
+            b['elo_games'] = s_games[key]
+            s_gen = [st for st in d['standings'] if st['cls'] == 'OPEN' and ev_by_id[st['e']]['series'] == s]
+            b['lpr'] = sum(lpr_points(st['pos']) * LPR_WEIGHT.get(s, 1) for st in s_gen) if s_gen else None
         d['by_series'] = by_series
         dist = defaultdict(int)
         for r in res:
@@ -700,15 +734,15 @@ def build(ex):
         d['elo'] = round(elo[key], 1) if games[key] else None
         d['elo_peak'] = round(peak.get(key, 1500.0), 1) if games[key] else None
         d['elo_games'] = games[key]
-        # LPR (League Power Ranking): punkty za miejsce x waga imprezy, średnio na start
-        lpr_sum = sum(lpr_points(r['p']) * LPR_WEIGHT.get(ev_by_id[r['e']]['series'], 1) for r in res)
-        d['lpr'] = round(lpr_sum / nr, 1) if nr else None
+        # LPR (League Power Ranking): suma punktów za miejsce w klasyfikacjach generalnych (OPEN) x waga imprezy
+        gen = [s for s in d['standings'] if s['cls'] == 'OPEN']
+        d['lpr'] = sum(lpr_points(s['pos']) * LPR_WEIGHT.get(ev_by_id[s['e']]['series'], 1) for s in gen) if gen else None
 
     # rankingi (min. 10 wyścigów = klasyfikowany)
     ranked = sorted([d for d in drivers.values() if d['elo'] is not None and d['stats']['races'] >= 10], key=lambda x: -x['elo'])
     for i, d in enumerate(ranked):
         d['elo_rank'] = i + 1
-    lpr_ranked = sorted([d for d in drivers.values() if d['lpr'] is not None and d['stats']['races'] >= 10], key=lambda x: -x['lpr'])
+    lpr_ranked = sorted([d for d in drivers.values() if d['lpr'] is not None], key=lambda x: -x['lpr'])
     for i, d in enumerate(lpr_ranked):
         d['lpr_rank'] = i + 1
     for d in drivers.values():

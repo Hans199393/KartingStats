@@ -112,7 +112,7 @@ export default function Dashboard() {
       <section className="grid gap-6 lg:grid-cols-2">
         {[
           { title: 'Top 10 Elo (RPR)', sub: 'Race Power Ranking', list: ranked.slice(0, 10), val: (d: Driver) => String(Math.round(d.elo ?? 0)), color: 'text-violet-300' },
-          { title: 'Top 10 LPR', sub: 'League Power Ranking', list: lprRanked.slice(0, 10), val: (d: Driver) => (d.lpr ?? 0).toFixed(1), color: 'text-sky-300' },
+          { title: 'Top 10 LPR', sub: 'League Power Ranking', list: lprRanked.slice(0, 10), val: (d: Driver) => String(d.lpr ?? 0), color: 'text-sky-300' },
         ].map((col) => (
           <div key={col.title}>
             <div className="mb-4 flex items-end justify-between">

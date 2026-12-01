@@ -87,7 +87,7 @@ export default function DriverProfile({ id }: { id: string }) {
         <StatCard label="Tytuły" value={s.titles} sub={`${s.season_podiums} podiów w klasyfikacji`} accent="#fb7185" delay={0.15} />
         <StatCard label="Pole position" value={s.poles} sub="gdzie dane o kwalifikacjach" accent="#22d3ee" delay={0.18} />
         <StatCard label="Najszybsze okrążenia" value={s.best_laps} sub="gdzie dane o BL" accent="#e879f9" delay={0.21} />
-        <StatCard label="LPR" value={driver.lpr} decimals={1} sub={driver.lpr_rank ? `#${driver.lpr_rank} w rankingu LPR` : 'poniżej 10 wyścigów'} accent="#38bdf8" delay={0.27} />
+        <StatCard label="LPR" value={driver.lpr} decimals={0} sub={driver.lpr_rank ? `#${driver.lpr_rank} w rankingu LPR` : 'brak generalki'} accent="#38bdf8" delay={0.27} />
         <StatCard label="Średnio pokonuje" value={s.avg_field_pct !== null ? `${(100 - s.avg_field_pct).toFixed(0)}%` : null} sub="stawki w wyścigu" accent="#facc15" delay={0.24} />
       </section>
 

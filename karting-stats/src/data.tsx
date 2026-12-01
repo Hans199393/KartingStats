@@ -28,6 +28,9 @@ export interface SeriesStat {
   podiums: number;
   best: number;
   avg_pos: number;
+  elo: number | null;
+  elo_games: number;
+  lpr: number | null;
 }
 
 export interface Driver {
