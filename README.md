@@ -8,7 +8,13 @@ Statystyki kierowców kartingowych: PCC 2024, RTT 2024, Pomorska Liga Kartingowa
 - `extract_v2.py` – ekstraktor z osobnym handlerem dla każdego formatu. Zamienia punkty na miejsca tam, gdzie plik podaje tylko punkty, liczy Elo i zapisuje `driver_stats.json`
 - `karting-stats/` – strona (React + Vite + Tailwind + Framer Motion + Recharts)
 
-## Uruchomienie
+## Strona online
+
+https://hans199393.github.io/KartingStats/
+
+Wdrożenie na GitHub Pages dzieje się automatycznie po każdym pushu na `main` (`.github/workflows/deploy.yml`).
+
+## Uruchomienie lokalne
 
 ```powershell
 # (opcjonalnie) przeliczenie danych z Excela - wymaga Pythona i openpyxl

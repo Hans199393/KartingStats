@@ -3,6 +3,7 @@
 !.gitignore
 !README.md
 !extract_v2.py
+!.github/
 !*.xlsx
 !karting-stats/
 

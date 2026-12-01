@@ -144,7 +144,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/driver_stats.json')
+    fetch(`${import.meta.env.BASE_URL}driver_stats.json`)
       .then((r) => r.json())
       .then(setData)
       .catch((e) => setError(String(e)));
