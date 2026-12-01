@@ -1,0 +1,13 @@
+# Domyślnie ignoruj wszystko, dodawaj tylko to, co należy do projektu
+/*
+!.gitignore
+!README.md
+!extract_v2.py
+!*.xlsx
+!karting-stats/
+
+karting-stats/node_modules/
+karting-stats/dist/
+karting-stats/public/driver_stats.json.backup
+karting-stats/public/rankings.json
+__pycache__/
